@@ -1,0 +1,105 @@
+name: BeeRoll Mac build
+
+# Builds BeeRoll Screen Recorder for Mac on GitHub's free Mac computers.
+# No Apple developer account: the app is ad-hoc signed ("-"), so a Mac shows
+# a warning the first time and the user clicks Open Anyway once.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag for the test download page (empty = no release)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
+    runs-on: macos-latest
+    timeout-minutes: 300
+    env:
+      APPLE_SIGNING_IDENTITY: "-"
+      RUST_TARGET_TRIPLE: ${{ matrix.target }}
+      CARGO_PROFILE_RELEASE_DEBUG: "0"
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@1.88.0
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+          cache-on-failure: true
+          workspaces: |
+            . -> target
+            apps/desktop-gpui -> target
+
+      - uses: ./.github/actions/setup-js
+
+      - name: Write .env
+        run: |
+          {
+            echo "appVersion=0.1.0"
+            echo "VITE_ENVIRONMENT=production"
+            echo "RUST_TARGET_TRIPLE=${{ matrix.target }}"
+          } > .env
+
+      - name: Fetch native libraries (FFmpeg, ONNX Runtime)
+        run: bun run cap-setup
+
+      - name: Build helper programs
+        run: ./scripts/build-desktop-binaries.sh ${{ matrix.target }}
+
+      - name: Build the app and the disk image
+        env:
+          CI: "false"
+        run: node scripts/bundle-gpui.mjs ${{ matrix.target }} --bundles app,dmg
+
+      - name: Check the app
+        run: |
+          set -euo pipefail
+          bundle="apps/desktop-gpui/target/${{ matrix.target }}/release/bundle"
+          ls -la "$bundle/macos" "$bundle/dmg"
+          app="$(find "$bundle/macos" -maxdepth 1 -name '*.app' -print -quit)"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          file "$app/Contents/MacOS/"*
+          arch="${{ matrix.target }}"; arch="${arch%%-*}"
+          mkdir -p out
+          cp "$bundle"/dmg/*.dmg "out/BeeRoll-Screen-Recorder-mac-${arch/aarch64/apple-silicon}.dmg"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beeroll-${{ matrix.target }}
+          path: out/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: ${{ inputs.release_tag != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+          merge-multiple: true
+      - name: Publish the test download page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.release_tag }}" dl/*.dmg \
+            --repo "${{ github.repository }}" --prerelease \
+            --title "BeeRoll Screen Recorder for Mac (test build)" \
+            --notes "Test build for Mac. Not signed by Apple: the first time, open System Settings > Privacy & Security and click Open Anyway. Apple Silicon (M1 and newer): the apple-silicon file. Older Intel Macs: the x86_64 file."

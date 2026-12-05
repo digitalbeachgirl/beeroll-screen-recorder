@@ -1,0 +1,3 @@
+NSCameraUsageDescription = "BeeRoll Screen Recorder usa tu cámara para grabarte en tus recordings.";
+NSMicrophoneUsageDescription = "BeeRoll Screen Recorder usa tu micrófono para grabarte en tus recordings.";
+NSScreenCaptureUsageDescription = "BeeRoll Screen Recorder graba tu pantalla para crear tus recordings.";
