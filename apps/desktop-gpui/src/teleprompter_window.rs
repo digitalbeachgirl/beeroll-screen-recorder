@@ -613,7 +613,7 @@ impl Render for TeleprompterWindow {
             // `body { font-weight: 500 }` (`ui-solid/src/main.css:189-192`).
             .font_weight(FontWeight::MEDIUM)
             .text_color(Hsla::from(theme.gray_12))
-            .child(self.render_header(window))
+            .child(self.render_header(window, cx))
             .child(self.render_body(window, cx))
             .child(self.render_footer(cx))
             // `z-30` on the popover, over a footer that makes no stacking
@@ -637,7 +637,48 @@ impl TeleprompterWindow {
 
     /// `cap-window-header flex h-9 shrink-0 items-center` with the note pushed
     /// to the trailing edge. The traffic lights are AppKit's, at (14, 14).
-    fn render_header(&self, _window: &Window) -> impl IntoElement {
+    /// BeeRoll: a small labelled button for the header (Paste, Clear, Start
+    /// Recording). `occlude` so a click is not taken as a window drag.
+    fn header_button(
+        &self,
+        id: &'static str,
+        icon: &'static str,
+        label: &'static str,
+        primary: bool,
+        on_click: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let theme = self.theme;
+        div()
+            .id(id)
+            .occlude()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(5.))
+            .h(px(24.))
+            .px(px(9.))
+            .flex_shrink_0()
+            .rounded_full()
+            .text_size(px(12.))
+            .when(primary, |this| {
+                this.bg(Hsla::from(theme.red_9)).text_color(gpui::white())
+            })
+            .when(!primary, |this| {
+                this.bg(Theme::with_alpha(theme.gray_12, 0.08))
+                    .text_color(Hsla::from(theme.gray_12))
+            })
+            .hover(|style| style.opacity(0.85))
+            .child(svg().path(icon).size(px(13.)).flex_shrink_0().text_color(if primary {
+                gpui::white()
+            } else {
+                Hsla::from(theme.gray_12)
+            }))
+            .child(label)
+            .on_click(cx.listener(move |this, _, window, cx| on_click(this, window, cx)))
+    }
+
+    fn render_header(&self, _window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = self.theme;
 
         let header = div()
@@ -649,6 +690,53 @@ impl TeleprompterWindow {
             .flex_shrink_0()
             .rounded_t(px(theme.teleprompter_window_radius()))
             .bg(theme.header_bg())
+            // BeeRoll: Paste and Clear in words, and the way to Start
+            // Recording, so nobody hunts for a right-click menu or the record
+            // button.
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(6.))
+                    .ml(px(10.))
+                    .flex_shrink_0()
+                    .child(self.header_button(
+                        "tp-paste",
+                        "icons/clipboard-paste.svg",
+                        "Paste",
+                        false,
+                        |this, window, cx| {
+                            let focus = this.script_input.read(cx).focus_handle();
+                            window.focus(&focus, cx);
+                            this.script_input
+                                .update(cx, |input, cx| input.paste_from_clipboard(cx));
+                        },
+                        cx,
+                    ))
+                    .child(self.header_button(
+                        "tp-clear",
+                        "icons/x.svg",
+                        "Clear",
+                        false,
+                        |this, window, cx| {
+                            this.script_input
+                                .update(cx, |input, cx| input.set_text("", cx));
+                            this.edit_script(|script| script.clear(), window, cx);
+                        },
+                        cx,
+                    ))
+                    .child(self.header_button(
+                        "tp-record",
+                        "icons/circle.svg",
+                        "Start Recording",
+                        true,
+                        |_, _, cx| {
+                            cx.defer(crate::app_windows::show_main_window);
+                        },
+                        cx,
+                    )),
+            )
             .child(
                 // `pointer-events-none ml-auto flex items-center gap-1.5
                 //  text-[10px] text-gray-9`, `mr-3`.
@@ -861,6 +949,11 @@ impl TeleprompterWindow {
                 // The scroll-speed pill: `ml-1.5 h-8 gap-1.5 rounded-full
                 //  border border-gray-12/6 bg-gray-12/5 px-2`.
                 self.pill()
+                    .id("speed-pill")
+                    .tooltip(move |_, cx| {
+                        ui::Tooltip::new(&theme, "Speed: how fast the words move up").view(cx)
+                    })
+                    .tooltip_show_delay(ui::TOOLTIP_SHOW_DELAY)
                     .ml(px(6.))
                     .child(
                         svg()
@@ -898,6 +991,15 @@ impl TeleprompterWindow {
                     .gap(px(6.))
                     .child(
                         self.pill()
+                            .id("opacity-pill")
+                            .tooltip(move |_, cx| {
+                                ui::Tooltip::new(
+                                    &theme,
+                                    "See-through: how much you see behind this window",
+                                )
+                                .view(cx)
+                            })
+                            .tooltip_show_delay(ui::TOOLTIP_SHOW_DELAY)
                             .child(
                                 svg()
                                     .path("icons/layers.svg")
@@ -917,6 +1019,11 @@ impl TeleprompterWindow {
                     .child(
                         // The font-size stepper: same pill at `px-0.5`.
                         div()
+                            .id("font-size-pill")
+                            .tooltip(move |_, cx| {
+                                ui::Tooltip::new(&theme, "Text size").view(cx)
+                            })
+                            .tooltip_show_delay(ui::TOOLTIP_SHOW_DELAY)
                             .flex()
                             .flex_row()
                             .items_center()

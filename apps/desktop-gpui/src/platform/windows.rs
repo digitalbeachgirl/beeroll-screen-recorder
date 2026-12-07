@@ -157,8 +157,24 @@ pub fn teleprompter_level() -> isize {
     1
 }
 
-pub fn set_window_alpha(_native: &NativeWindow, _alpha: f64) -> f64 {
-    1.
+/// BeeRoll: the teleprompter's see-through slider. This was an empty stub on
+/// Windows, so the slider moved but the window never changed. A layered
+/// window with a whole-window alpha is the Windows match for macOS
+/// `setAlphaValue:`. Same 0.45 floor as the macOS path.
+pub fn set_window_alpha(native: &NativeWindow, alpha: f64) -> f64 {
+    let hwnd = native.hwnd();
+    let byte = (alpha.clamp(0.45, 1.0) * 255.).round() as u8;
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let layered = WS_EX_LAYERED as isize;
+        if style & layered == 0 {
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | layered);
+        }
+        if SetLayeredWindowAttributes(hwnd, 0, byte, LWA_ALPHA) == 0 {
+            return 1.;
+        }
+    }
+    f64::from(byte) / 255.
 }
 
 /// Whether the window is already left out of screen captures.

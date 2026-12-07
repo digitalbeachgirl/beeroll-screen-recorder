@@ -1123,9 +1123,9 @@ instant = "Instant mode"
 instant_description = "No rendering required — uploads on the fly so you can share the link the moment you stop."
 quality_settings = "Quality settings"
 screenshot = "Screenshot mode"
-screenshot_description = "Capture and annotate stills."
+screenshot_description = "Take a picture of your screen, then draw on it."
 studio = "Studio mode"
-studio_description = "Saves to your computer and opens the editor when you stop. Choose recording quality in settings."
+studio_description = "Record a video. It saves to your computer and opens the editor when you stop."
 
 [main.mode.info]
 current = "Current"
@@ -1190,7 +1190,7 @@ camera_only = { text = "Camera Only", max_px = 84, size = 12 }
 choose_display = "Choose a display"
 choose_window = "Choose a window"
 display = { text = "Display", max_px = 100, size = 12 }
-heading = "Choose a capture source"
+heading = "1. Click what you want to record"
 no_displays = "No displays found"
 no_matching_displays = "No matching displays"
 no_matching_windows = "No matching windows"
@@ -1417,12 +1417,12 @@ tagline = "Record & share in seconds"
 title = "Instant Mode"
 
 [onboarding.modes.screenshot]
-description = "Take screenshots with a single hotkey, add annotations and beautiful backgrounds, then save or copy instantly."
+description = "Take a picture of your screen with one key. Draw arrows and boxes on it, add a background, then save it or copy it."
 feature_1 = "Instant hotkey capture"
 feature_2 = "Annotation & drawing tools"
 feature_3 = "Beautiful backgrounds"
 feature_4 = "Copy or save"
-tagline = "Capture & beautify instantly"
+tagline = "Pictures of your screen"
 title = "Screenshot Mode"
 
 [onboarding.modes.studio]
@@ -1431,7 +1431,7 @@ feature_1 = "Full quality local recording"
 feature_2 = "Built-in editor & effects"
 feature_3 = "Custom backgrounds & padding"
 feature_4 = "Export when ready"
-tagline = "Professional editing tools"
+tagline = "Record a video, then edit it"
 title = "Studio Mode"
 
 [onboarding.nav]
@@ -1445,8 +1445,8 @@ skip = "Skip the tour"
 start = "Start Using BeeRoll Screen Recorder"
 
 [onboarding.overview]
-subtitle = "Whether you need studio quality or a quick screenshot, BeeRoll Screen Recorder has a mode for it."
-title = "One app, every workflow"
+subtitle = "Studio Mode records videos. Screenshot Mode takes pictures. Pick one at the top of the main window."
+title = "Two modes: videos and pictures"
 
 [onboarding.toggle]
 subtitle = "Toggle between modes with a single click from the main BeeRoll Screen Recorder window."
@@ -1576,8 +1576,8 @@ unconfirmed = "BeeRoll Screen Recorder could not confirm that the file dialog cl
 
 [dialog.mode_select]
 instant = "Share instantly with a link. Uploads as you record."
-screenshot = "Capture and annotate screenshots instantly."
-studio = "Highest quality local recording for editing later."
+screenshot = "Take a picture of your screen, then draw on it."
+studio = "Record a video in top quality, saved on your computer."
 subtitle = "Select how you want to capture your screen"
 title = "Choose Recording Mode"
 
@@ -1593,9 +1593,9 @@ stopped_saved = "Recording stopped because storage is low. Your recording was sa
 stopping = "Low storage. Stopping and saving your recording…"
 
 [dialog.teleprompter]
-cue_markers = { text = "Cue markers", context = "Toggle in a 192px popover." }
-hidden = "This window is hidden from BeeRoll Screen Recorder recordings"
-mirror = { text = "Mirror text", context = "Toggle in a 192px popover." }
+cue_markers = { text = "Reading arrows", context = "Toggle in a 192px popover." }
+hidden = "Hidden from recordings"
+mirror = { text = "Flip words", context = "Toggle in a 192px popover." }
 paused = "Scrolling paused with recording"
 placeholder = "Paste or type your script…"
 words_per_minute = { text = "{wpm} wpm", context = "Teleprompter scroll speed in words per minute; {wpm} is a number such as 150." }

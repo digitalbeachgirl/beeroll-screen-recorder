@@ -681,6 +681,18 @@ impl TextInputState {
         self.last_group = None;
     }
 
+    /// BeeRoll: paste from a button (the teleprompter's Paste), the same as
+    /// Ctrl+V: replaces the selection or inserts at the cursor.
+    pub fn paste_from_clipboard(&mut self, cx: &mut Context<Self>) {
+        if self.disabled {
+            return;
+        }
+        let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) else {
+            return;
+        };
+        self.replace(None, &text, UndoGroup::Discrete, cx);
+    }
+
     pub fn select_all_text(&mut self, cx: &mut Context<Self>) {
         self.selected_range = 0..self.content.len();
         self.selection_reversed = false;

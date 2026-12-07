@@ -294,7 +294,6 @@ pub struct OnboardingWindow {
     chosen_mode: Option<usize>,
     step_revision: usize,
     transition_direction: f32,
-    faq_open: [bool; FAQ.len()],
     error: Option<String>,
     focus: FocusHandle,
     stage: stage::StageState,
@@ -349,7 +348,6 @@ impl OnboardingWindow {
             chosen_mode: None,
             step_revision: 0,
             transition_direction: 1.,
-            faq_open: [false; FAQ.len()],
             error: None,
             focus: cx.focus_handle(),
             stage: stage::StageState::new(granted),
@@ -1636,7 +1634,7 @@ impl OnboardingWindow {
             .into_any_element()
     }
 
-    fn render_faq(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn render_faq(&self, _cx: &mut Context<Self>) -> AnyElement {
         let theme = self.theme;
         div()
             .flex()
@@ -1645,59 +1643,39 @@ impl OnboardingWindow {
             .justify_center()
             .min_h_full()
             .px(px(48.))
-            .py(px(24.))
-            .gap(px(24.))
+            .py(px(8.))
+            .gap(px(12.))
             .child(self.heading(
                 tr::onboarding::faq::title(),
                 tr::onboarding::faq::subtitle(),
             ))
+            // BeeRoll: every question and answer shows at once, in bright
+            // text. The old fold-out list hid questions below the page edge,
+            // and the grey answers were hard to read.
             .child(
                 self.paper_card()
-                    .w_full()
-                    .max_w(px(480.))
-                    .overflow_hidden()
+                    // BeeRoll: a fixed width, so wrapped answers are measured
+                    // at their real width and the card is tall enough.
+                    .w(px(520.))
+                    .flex_shrink_0()
                     .children(FAQ.iter().enumerate().map(|(index, (question, answer))| {
-                        let open = self.faq_open[index];
                         div()
+                            .id(("onboarding-faq", index))
+                            .w_full()
+                            .px(px(18.))
+                            .pt(px(10.))
+                            .pb(px(10.))
+                            .flex()
+                            .flex_col()
+                            .gap(px(3.))
                             .when(index > 0, |el| {
                                 el.border_t_1().border_color(theme.body_border(4))
                             })
                             .child(
-                                div()
-                                    .id(("onboarding-faq", index))
-                                    .tab_index(0)
-                                    .cursor_pointer()
-                                    .px(px(20.))
-                                    .py(px(16.))
-                                    .flex()
-                                    .items_center()
-                                    .justify_between()
-                                    .gap(px(12.))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.faq_open[index] = !this.faq_open[index];
-                                        cx.notify();
-                                    }))
-                                    .child(
-                                        copy(question(), 13., theme.gray_12)
-                                            .font_weight(FontWeight::MEDIUM),
-                                    )
-                                    .child(glyph(
-                                        if open {
-                                            "icons/chevron-up.svg"
-                                        } else {
-                                            "icons/chevron-down.svg"
-                                        },
-                                        16.,
-                                        theme.gray_10,
-                                    )),
+                                copy(question(), 13., theme.gray_12)
+                                    .font_weight(FontWeight::SEMIBOLD),
                             )
-                            .when(open, |el| {
-                                el.child(
-                                    div().px(px(20.)).pb(px(16.)).child(
-                                        copy(answer(), 13., theme.gray_10).line_height(px(20.)),
-                                    ),
-                                )
-                            })
+                            .child(copy(answer(), 12., theme.gray_12).w_full().line_height(px(17.)))
                     })),
             )
             .into_any_element()

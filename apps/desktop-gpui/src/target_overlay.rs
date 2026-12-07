@@ -4810,13 +4810,14 @@ impl OverlayWindow {
         });
         let min = area_min_size(self.select.read(cx).recording_mode);
         let available = self.controls_work_area.clamped(self.display_size);
-        // BeeRoll: + 30 for the "Press Esc" line under the controls.
+        // BeeRoll: + 30 for the "Press Esc" line under the controls, + 50 for
+        // the system audio row under the camera and microphone.
         let cluster_height = CLUSTER_HEIGHT
             + 30.
             + if self.select.read(cx).recording_mode == Mode::Screenshot {
                 0.
             } else {
-                78.
+                128.
             };
         let (x, y) = area_controls_position(crop, available, cluster_height);
 
@@ -4971,17 +4972,34 @@ impl OverlayWindow {
                 ),
             )
             .when(mode != Mode::Screenshot, |cluster| {
-                cluster.child(self.glass_surface().p(px(12.)).child(
-                    div().flex().gap(px(8.)).w_full().map(|row| {
-                        if audio_only {
-                            row.child(self.render_device_control(false, cx))
-                                .child(self.render_system_audio_control(cx))
-                        } else {
-                            row.child(self.render_device_control(true, cx))
-                                .child(self.render_device_control(false, cx))
-                        }
-                    }),
-                ))
+                cluster.child(
+                    self.glass_surface().p(px(12.)).child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(8.))
+                            .w_full()
+                            .child(div().flex().gap(px(8.)).w_full().map(|row| {
+                                if audio_only {
+                                    row.child(self.render_device_control(false, cx))
+                                        .child(self.render_system_audio_control(cx))
+                                } else {
+                                    row.child(self.render_device_control(true, cx))
+                                        .child(self.render_device_control(false, cx))
+                                }
+                            }))
+                            // BeeRoll: computer sound on every source, not only
+                            // Audio Only, so nobody records a screen silently.
+                            .when(!audio_only, |col| {
+                                col.child(
+                                    div()
+                                        .flex()
+                                        .w_full()
+                                        .child(self.render_system_audio_control(cx)),
+                                )
+                            }),
+                    ),
+                )
             })
     }
 

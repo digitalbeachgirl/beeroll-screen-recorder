@@ -4282,10 +4282,13 @@ impl MainWindow {
 
         // `IconButton::header`: a 20px hit box with no fill, `text-gray-11`
         // going to `text-gray-12` on hover.
+        // BeeRoll: Help and Settings carry their names, like Library, so
+        // members can find them. Visible word for help is short; the tooltip
+        // keeps "Help & Tour".
         let icon_button = |id: &'static str, path: &'static str, size: f32| {
-            let label = match id {
-                "help" => tr::main::header::help(),
-                "settings" => tr::main::header::settings(),
+            let (label, word) = match id {
+                "help" => (tr::main::header::help(), "Help"),
+                "settings" => (tr::main::header::settings(), tr::main::header::settings()),
                 _ => unreachable!(),
             };
             div()
@@ -4297,22 +4300,26 @@ impl MainWindow {
                 .role(gpui::Role::Button)
                 .aria_label(label)
                 .flex()
+                .flex_row()
                 .items_center()
-                .justify_center()
-                .size(px(20.))
+                .gap(px(5.))
+                .h(px(22.))
+                .px(px(6.))
                 .flex_shrink_0()
-                .rounded_full()
-                .text_color(theme.gray_11)
-                .hover(|style| style.text_color(theme.gray_12))
+                .rounded(px(6.))
+                .text_size(px(12.))
+                .line_height(px(15.))
+                .text_color(theme.gray_12)
+                .hover(move |style| style.bg(theme.body_hover_fill(3)))
                 .tooltip(move |_, cx| ui::Tooltip::new(&theme, label).view(cx))
                 .tooltip_show_delay(ui::TOOLTIP_SHOW_DELAY)
                 .child(
                     svg()
                         .path(path)
                         .size(px(size))
-                        .text_color(theme.gray_11)
-                        .group_hover(id, |style| style.text_color(theme.gray_12)),
+                        .text_color(theme.gray_12),
                 )
+                .child(word)
         };
 
         let actions = div()
@@ -4323,7 +4330,7 @@ impl MainWindow {
             .mx(px(8.))
             .min_w_0()
             .child(
-                icon_button("help", "icons/circle-help.svg", 16.).on_click(cx.listener(
+                icon_button("help", "icons/circle-help.svg", 14.).on_click(cx.listener(
                     |_, _, _window, cx| {
                         cx.defer(app_windows::open_onboarding);
                     },
@@ -4347,7 +4354,7 @@ impl MainWindow {
                     .gap(px(4.))
                     .flex_shrink_0()
                     .child(self.render_library_button(cx))
-                    .child(icon_button("settings", "icons/settings.svg", 16.).on_click(
+                    .child(icon_button("settings", "icons/settings.svg", 14.).on_click(
                         cx.listener(|_, _, _window, cx| {
                             cx.defer(|cx: &mut gpui::App| {
                                 app_windows::open_settings(
@@ -7517,20 +7524,17 @@ impl MainWindow {
                 }))
                 .when(locked && !selected, |this| this.opacity(0.5))
                 .flex()
+                .flex_row()
                 .items_center()
                 .justify_center()
-                .w(px(34.))
+                .gap(px(4.))
+                .px(px(8.))
                 .h(px(28.))
                 .rounded_full()
-                // A segmented control's selected segment, as macOS raises
-                // it: a lifted capsule over the track.
+                // BeeRoll: the chosen mode is gold with its name written on
+                // it, so you can see which one is on.
                 .when(selected, |this| {
-                    this.bg(if theme.is_dark() {
-                        gpui::hsla(0., 0., 1., 0.24)
-                    } else {
-                        gpui::white()
-                    })
-                    .shadow(vec![
+                    this.bg(gpui::rgb(0xF4B71E)).shadow(vec![
                         shadow(gpui::hsla(0., 0., 0., 0.12), 1., 3., 0., false),
                         shadow(gpui::hsla(0., 0., 0., 0.06), 0., 0., 0.5, false),
                     ])
@@ -7543,8 +7547,29 @@ impl MainWindow {
                 .child(
                     svg()
                         .path(mode.icon())
-                        .size(px(mode.icon_size()))
-                        .text_color(theme.gray_12),
+                        .size(px(13.))
+                        .flex_shrink_0()
+                        .text_color(if selected {
+                            gpui::rgb(0x14110F).into()
+                        } else {
+                            Hsla::from(theme.gray_11)
+                        }),
+                )
+                .child(
+                    div()
+                        .text_size(px(11.))
+                        .line_height(px(14.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(if selected {
+                            gpui::rgb(0x14110F).into()
+                        } else {
+                            Hsla::from(theme.gray_11)
+                        })
+                        .child(match mode {
+                            Mode::Instant => tr::main::mode::name::instant(),
+                            Mode::Studio => tr::main::mode::name::studio(),
+                            Mode::Screenshot => tr::main::mode::name::screenshot(),
+                        }),
                 )
                 .when(!selected, |this| {
                     this.hover(move |style| style.bg(glass_tint(theme, 0.05, 0.07)))
@@ -7618,13 +7643,29 @@ impl MainWindow {
             .gap(px(8.))
             .w_full()
             .flex_shrink_0()
+            // BeeRoll: say the two steps out loud. Members could not find the
+            // Record button because it only appears after a source is picked.
             .child(
                 div()
                     .px(px(4.))
-                    .text_size(px(10.))
-                    .line_height(px(14.))
-                    .text_color(self.theme.gray_11)
-                    .child(tr::main::target::heading()),
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.))
+                    .child(
+                        div()
+                            .text_size(px(14.))
+                            .line_height(px(18.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(self.theme.gray_12)
+                            .child(tr::main::target::heading()),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(11.))
+                            .line_height(px(15.))
+                            .text_color(self.theme.gray_11)
+                            .child("Then press Start Recording on the next screen."),
+                    ),
             )
             .child(
                 div()
@@ -7647,6 +7688,7 @@ impl MainWindow {
                     .child(self.render_target_tile(TargetType::CameraOnly, cx))
                     .child(self.render_target_tile(TargetType::AudioOnly, cx)),
             )
+            .child(self.render_teleprompter_button(cx))
     }
 
     /// Display and Window are split controls: the tile plus a 28px
@@ -7812,39 +7854,56 @@ impl MainWindow {
             )
     }
 
-    /// The teleprompter sits with the camera and microphone because that is
-    /// when you reach for it: setting up to talk to camera.
-    fn render_teleprompter_link(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    /// BeeRoll: the teleprompter as a full-width button under the capture
+    /// tiles. It was a 10px link that members never noticed.
+    fn render_teleprompter_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = self.theme;
         let label = tr::main::header::teleprompter();
         div()
             .id("teleprompter")
-            .group("teleprompter")
             .tab_index(0)
             .when(self.keyboard_nav, ui::keyboard_nav::ring)
             .role(gpui::Role::Button)
             .aria_label(label)
             .flex()
             .flex_row()
-            .flex_shrink_0()
             .items_center()
-            .gap(px(4.))
-            .mr(px(-4.))
-            .px(px(4.))
-            .h(px(18.))
-            .rounded(px(5.))
-            .text_size(px(10.))
-            .line_height(px(14.))
-            .text_color(theme.gray_11)
-            .hover(move |style| style.bg(glass_hover(theme)).text_color(theme.gray_12))
+            .gap(px(10.))
+            .w_full()
+            .px(px(12.))
+            .py(px(8.))
+            .rounded(px(10.))
+            .map(|this| glass_button(this, theme, false))
+            .hover(move |style| style.bg(capture_hover_fill(theme, false)))
+            .active(move |style| style.bg(capture_press_fill(theme, false)))
             .child(
                 svg()
                     .path("icons/scan-text.svg")
-                    .size(px(11.))
-                    .text_color(theme.gray_11)
-                    .group_hover("teleprompter", |style| style.text_color(theme.gray_12)),
+                    .size(px(20.))
+                    .flex_shrink_0()
+                    .text_color(theme.gray_12),
             )
-            .child(label)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .min_w_0()
+                    .child(
+                        div()
+                            .text_size(px(13.))
+                            .line_height(px(17.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(theme.gray_12)
+                            .child(label),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(11.))
+                            .line_height(px(14.))
+                            .text_color(theme.gray_11)
+                            .child("Read your script while you record"),
+                    ),
+            )
             .on_click(cx.listener(|_, _, _window, cx| {
                 cx.defer(app_windows::open_teleprompter);
             }))
@@ -7873,8 +7932,7 @@ impl MainWindow {
                             .line_height(px(14.))
                             .text_color(self.theme.gray_11)
                             .child(tr::main::device::heading()),
-                    )
-                    .child(self.render_teleprompter_link(cx)),
+                    ),
             )
             .child(
                 div().flex().flex_col().child(
