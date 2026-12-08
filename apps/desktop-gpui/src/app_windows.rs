@@ -5960,7 +5960,7 @@ fn load_editor_project_candidate(
     cx: &mut App,
 ) {
     let ordinary_open = finalization.is_none() && previous.is_none();
-    let preparing_output = finalization.as_ref().map(|_| editor_audio_output());
+    let mut preparing_output = finalization.as_ref().map(|_| editor_audio_output());
     let current_join =
         finalization
             .as_ref()
@@ -6088,6 +6088,23 @@ fn load_editor_project_candidate(
                 return;
             }
         };
+        // BeeRoll: preflight's echo removal points the mic at its echo-free
+        // copy, so the finishing preview's audio (decoded from the raw mic)
+        // cannot be adopted and the open would fail. Stop the preview and
+        // open the way the Library does.
+        if live_handoff.is_some()
+            && cap_recording::echo_removal::uses_echo_free_mic(&path)
+            && let Some(handoff) = live_handoff.take()
+        {
+            tracing::info!("Echo-free mic in place; opening without the finishing preview");
+            handoff.cancel();
+            completed_audio = None;
+            // The preview's output was just cancelled; the editor gets its own.
+            preparing_output = None;
+            // The window must stop waiting to hand the preview over, or it
+            // never shows the editor's own frames.
+            handle.update(cx, |view, _, _| view.cancel_preparing()).ok();
+        }
         tracing::info!(
             path = %path.display(),
             clips = summary.timeline.clips.len(),

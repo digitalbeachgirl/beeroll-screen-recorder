@@ -98,6 +98,27 @@ pub fn remove_mic_echo(project_path: &Path) -> anyhow::Result<bool> {
     Ok(changed)
 }
 
+/// True when a segment's mic already points to its echo-free copy. The
+/// preview shown while a recording finishes decodes the raw mic, so after
+/// echo removal it can no longer be handed to the editor.
+pub fn uses_echo_free_mic(project_path: &Path) -> bool {
+    let Ok(meta) = RecordingMeta::load_for_project(project_path) else {
+        return false;
+    };
+    let RecordingMetaInner::Studio(studio) = &meta.inner else {
+        return false;
+    };
+    let StudioRecordingMeta::MultipleSegments { inner } = studio.as_ref() else {
+        return false;
+    };
+    inner.segments.iter().any(|segment| {
+        segment
+            .mic
+            .as_ref()
+            .is_some_and(|mic| mic.path.as_str().replace('\\', "/").ends_with(SUFFIX))
+    })
+}
+
 /// Sets the System Audio Volume slider so the system sound sits
 /// `SYSTEM_UNDER_VOICE_DB` under the voice as it will play. Runs only on the
 /// first open (with echo removal) and never moves a slider already set.
