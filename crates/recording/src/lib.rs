@@ -4,6 +4,7 @@ mod capture_pipeline;
 pub mod cursor;
 pub mod defaults;
 pub mod diagnostics;
+pub mod echo_removal;
 pub mod feeds;
 pub mod fragmentation;
 pub mod instant_recording;

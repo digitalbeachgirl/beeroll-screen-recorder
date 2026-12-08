@@ -43,7 +43,13 @@ pub fn heal_stretched_tracks(project_path: &Path) -> anyhow::Result<bool> {
     let fps_healed = heal_average_display_fps(project_path)?;
     let display_healed = heal_stretched_display(project_path)?;
     let camera_healed = heal_stretched_camera(project_path)?;
-    Ok(fps_healed || display_healed || camera_healed)
+    // BeeRoll: clean speaker echo out of the mic before anything reads it.
+    let echo_removed =
+        crate::echo_removal::remove_mic_echo(project_path).unwrap_or_else(|error| {
+            warn!("Echo removal skipped: {error:#}");
+            false
+        });
+    Ok(fps_healed || display_healed || camera_healed || echo_removed)
 }
 
 /// Finalizing a fragmented Studio recording stored the display track's

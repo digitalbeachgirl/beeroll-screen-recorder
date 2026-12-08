@@ -39,6 +39,8 @@ ffmpeg = { workspace = true }
 serde = { workspace = true }
 futures = { workspace = true }
 anyhow = { workspace = true }
+# BeeRoll: echo removal (pure Rust WebRTC AEC3, BSD-3), vetted 2026-12-07
+sonora = "=0.3.0"
 
 serde_json = { version = "1", features = ["float_roundtrip"] }
 libc = "0.2"
