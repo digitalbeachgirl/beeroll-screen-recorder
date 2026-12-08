@@ -29,10 +29,13 @@ jobs:
       CARGO_PROFILE_RELEASE_DEBUG: "0"
       CARGO_PROFILE_RELEASE_STRIP: symbols
       CARGO_INCREMENTAL: "0"
+      # The root pins Rust 1.88, but echo removal (sonora) needs 1.91+ and the
+      # cap-cli / cap-exporter helpers use it. Stable matches the app's own pin.
+      RUSTUP_TOOLCHAIN: stable
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
 
