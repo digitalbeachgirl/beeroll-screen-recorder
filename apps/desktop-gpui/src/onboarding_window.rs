@@ -248,6 +248,9 @@ static MODES: [ModeDetail; 3] = [
     },
 ];
 
+/// BeeRoll: the online user guide (every tool, real pictures, using Claude Code with BeeRoll).
+pub const USER_GUIDE_URL: &str = "https://beeroll.amplifaiyourbusiness.com";
+
 const FAQ: [(fn() -> &'static str, fn() -> &'static str); 3] = [
     (
         tr::onboarding::faq::free::question,
@@ -1677,6 +1680,25 @@ impl OnboardingWindow {
                             )
                             .child(copy(answer(), 12., theme.gray_12).w_full().line_height(px(17.)))
                     })),
+            )
+            // BeeRoll: everything else is in the online user guide.
+            .child(
+                div()
+                    .id("onboarding-user-guide")
+                    .role(gpui::Role::Link)
+                    .aria_label("Open the BeeRoll user guide")
+                    .cursor_pointer()
+                    .px(px(14.))
+                    .py(px(8.))
+                    .rounded(px(8.))
+                    .border_1()
+                    .border_color(theme.body_border(4))
+                    .hover(move |style| style.bg(theme.body_hover_fill(3)))
+                    .child(
+                        copy("More questions? Open the full BeeRoll user guide \u{2197}", 13., theme.gray_12)
+                            .font_weight(FontWeight::SEMIBOLD),
+                    )
+                    .on_click(|_, _, cx| cx.open_url(USER_GUIDE_URL)),
             )
             .into_any_element()
     }

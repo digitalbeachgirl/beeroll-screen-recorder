@@ -4288,6 +4288,8 @@ impl MainWindow {
         let icon_button = |id: &'static str, path: &'static str, size: f32| {
             let (label, word) = match id {
                 "help" => (tr::main::header::help(), "Help"),
+                // BeeRoll: the online user guide, one click from the main window.
+                "guide" => ("Open the BeeRoll user guide", "Guide"),
                 "settings" => (tr::main::header::settings(), tr::main::header::settings()),
                 _ => unreachable!(),
             };
@@ -4334,6 +4336,11 @@ impl MainWindow {
                     |_, _, _window, cx| {
                         cx.defer(app_windows::open_onboarding);
                     },
+                )),
+            )
+            .child(
+                icon_button("guide", "icons/file-text.svg", 14.).on_click(cx.listener(
+                    |_, _, _window, cx| cx.open_url(crate::onboarding_window::USER_GUIDE_URL),
                 )),
             )
             // Keep drag handlers off the header root: starting native dragging
