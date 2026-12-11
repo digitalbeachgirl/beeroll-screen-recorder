@@ -3,12 +3,14 @@ name: beeroll
 description: >-
   Use the beeroll command tool whenever the person mentions BeeRoll Screen Recorder, their screen
   recordings, a test recording, how their microphone or voice sounds, which microphone or screen
-  BeeRoll can see, exporting a recording to MP4, or taking a screenshot. BeeRoll works only on this
-  computer: no account, no upload, no sharing link. Always ask the person before starting or
+  BeeRoll can see, exporting a recording to MP4, taking a screenshot, or editing a recording:
+  cut the start, end or middle, zoom in, add a title or text, blur something private, change the
+  background, make it tall for Shorts, hide the camera. Edits go on a copy. BeeRoll works only on
+  this computer: no account, no upload, no sharing link. Always ask the person before starting or
   stopping a recording.
 license: AGPL-3.0-only
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   updated: "2026-12-11"
   based_on: "cap (Cap CLI skill, apps/cli/skill/cap in the Cap source, AGPL-3.0), built from it 2026-12-11, the original stays live"
 ---
@@ -75,6 +77,59 @@ The person often asks "how does my voice sound?" after a test recording.
 The numbers measure level only. You cannot hear the recording. Ask the person to play it and
 tell you if they hear crackle, echo or hum. On Windows the input volume is in Settings, System,
 Sound, Input. On a Mac it is System Settings, Sound, Input.
+
+## Edit a recording
+
+The person can ask in plain words: "cut the first 3 seconds", "zoom in at 0:05", "add a title",
+"blur my email", "make the background purple", "make it tall for Shorts". You make the change
+with BeeRoll's own editor settings, then export a new MP4. Use the Bash tool for these steps
+(Claude Code has Bash on Windows and Mac). Below, `$B` is the tool path from the table above.
+
+**Always work on a copy.** Never change the person's recording itself unless they say so in
+this chat. Never write over an MP4 that already exists without asking.
+
+1. **Pick the recording.** `"$B" recordings list --json`. The list is newest first, and a copy
+   you made earlier also counts as new: skip names that end in "edited by Claude" unless the
+   person means one of them. Tell the person the name and time you picked.
+2. **Make the copy** next to it, then give the copy its own name:
+   `cp -R "<path>.cap" "<path> edited by Claude.cap"`
+   In the copy, open `recording-meta.json` and change `pretty_name` to the old name plus
+   ` edited by Claude` (use your file edit tool). Without this the copy shows the same name as
+   the original in BeeRoll's list.
+3. **Read the settings** into a file: `"$B" project config get "<copy>.cap" --json > cfg.json`
+4. **Change only what was asked** in `cfg.json` (fields in the table below). Keep every other
+   field as it is.
+5. **Save the whole file back:** `"$B" project config set "<copy>.cap" --settings-json "$(cat cfg.json)"`
+   `set` replaces ALL settings. A field you leave out goes back to its default. So always
+   get, change, then set the full file. Never build the JSON from scratch.
+6. **Check it saved:** run step 3 again and look for your change.
+7. **Export:** `"$B" export "<copy>.cap" -o "<new file>.mp4" --json` (it prints many progress
+   lines, wait for the end). Then tell the person where the MP4 is and what you changed. If
+   `ffmpeg` is on the computer, pull one frame
+   (`ffmpeg -ss <seconds> -i "<new file>.mp4" -frames:v 1 frame.png`) and look at it before you
+   say it worked. If not, ask the person to watch it.
+
+**Times.** In `timeline.segments`, `start` and `end` are seconds of the ORIGINAL recording.
+Zoom, text and blur times are seconds of the FINISHED video (after cuts).
+
+| They ask | Change in `cfg.json` |
+|---|---|
+| Cut the start | `timeline.segments[0].start` = seconds to skip |
+| Cut the end | last segment's `end` = its `end` minus the seconds to drop |
+| Cut out a middle part (6 s to 8 s) | Split the one segment into two copies of it: first `start` 0 `end` 6, second `start` 8 `end` (old end). Keep every other field in each |
+| Zoom in | Add to `timeline.zoomSegments`: `{"start":4,"end":8,"amount":2,"mode":{"manual":{"x":0.5,"y":0.5}}}`. `amount` 1.5 to 3. `x`,`y` from 0 to 1 (0,0 = top left) |
+| Title or text on screen | Add to `timeline.textSegments`: `{"start":0,"end":3,"content":"My title","center":{"x":0.5,"y":0.12},"size":{"x":0.6,"y":0.12},"fontSize":56,"color":"#ffffff","backgroundColor":"#000000"}` |
+| Blur something private | Add to `timeline.maskSegments`: `{"start":2,"end":5,"track":0,"enabled":true,"maskType":"sensitive","center":{"x":0.3,"y":0.5},"size":{"x":0.35,"y":0.35},"feather":0.1,"opacity":1,"pixelation":1016,"darkness":0.5,"fadeDuration":0,"keyframes":{"position":[],"size":[],"intensity":[]}}`. `center` and `size` are parts of the screen from 0 to 1 |
+| Plain color background | `background.source` = `{"type":"color","value":[30,90,220],"alpha":255}` (red, green, blue, 0 to 255) |
+| Gradient background | `background.source` = `{"type":"gradient","from":[255,190,40],"to":[120,40,160],"angle":135}` |
+| BeeRoll wallpaper | `background.source` = `{"type":"wallpaper","path":"<full path to a .jpg>"}`. Windows: the wallpapers are in `%LOCALAPPDATA%\Programs\BeeRoll Screen Recorder\assets\backgrounds\` (blue, cities, dark, orange, purple). Mac: NOT TESTED, look inside the app under `Contents/Resources` |
+| More space, round corners, shadow | `background.padding` (0 to 40), `background.rounding` (0 to 100), `background.shadow` (0 to 100) |
+| Tall video for Shorts or Reels | `aspectRatio` = `"vertical"` (9:16). The other values `"square"`, `"wide"` (16:9), `"classic"`, `"tall"` are NOT TESTED: check the exported size before you say it worked |
+| Hide the camera bubble | `camera.hide` = `true` |
+
+Captions: this tool does not make them. Tell the person to use the captions part of BeeRoll's
+own editor. For anything not in this table, read the field names in `cfg.json` first; never
+guess a field.
 
 ## Ask first, every time
 

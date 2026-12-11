@@ -80,7 +80,9 @@ jobs:
           file "$app/Contents/MacOS/"*
           # The beeroll command tool must be inside the app and answer.
           "$app/Contents/MacOS/beeroll" --version
-          "$app/Contents/MacOS/beeroll" upload out.mp4 2>&1 | grep -q "BeeRoll works only on your computer"
+          # upload exits 1 on purpose, so catch its words first (pipefail would fail the step).
+          msg="$("$app/Contents/MacOS/beeroll" upload out.mp4 2>&1 || true)"
+          grep -q "BeeRoll works only on your computer" <<<"$msg"
           arch="${{ matrix.target }}"; arch="${arch%%-*}"
           mkdir -p out
           cp "$bundle"/dmg/*.dmg "out/BeeRoll-Screen-Recorder-mac-${arch/aarch64/apple-silicon}.dmg"
