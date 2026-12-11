@@ -46,7 +46,7 @@ Pass one project for a single export, or several to export them all in one run. 
 one project the output must be a directory (--output, or a trailing directory argument), and
 each project is written as '<project name>.<ext>'. Every positional is read as a project; a
 trailing path that cannot be read as one is taken as the output location (as in
-`cap export project.cap out.mp4`); with --output, every positional is a project.
+`beeroll export project.cap out.mp4`); with --output, every positional is a project.
 
 NOTE: here --format selects the CONTAINER (mp4/gif/mov), NOT the output mode. For machine-readable
 output pass --json (the global flag), which streams NDJSON progress + completion events to stdout.
@@ -54,7 +54,7 @@ The NDJSON uses PascalCase type tags and snake_case fields ({\"type\":\"Progress
 \"total_frames\":N} then {\"type\":\"Completed\",\"path\":\"...\"}); on failure a final
 {\"type\":\"Error\",\"error\":\"...\"} is emitted. Batch runs also emit {\"type\":\"FileStarted\",...} and {\"type\":\"FileFailed\",...} per project plus a closing {\"type\":\"BatchCompleted\",...}.")]
 pub struct Export {
-    /// One or more '.cap' project directories (as produced by `cap record`)
+    /// One or more '.cap' project directories (as produced by `beeroll record`)
     #[arg(required = true, num_args = 1..)]
     project_paths: Vec<PathBuf>,
     /// Output file for a single project, or directory for several
@@ -817,7 +817,7 @@ fn parse_tracks(
 }
 
 /// Remux a recording left as fragments (status `NeedsRemux`) into a progressive `display.mp4` before
-/// export, reusing the shared `RecoveryManager`. A graceful `cap record` stop already remuxes in
+/// export, reusing the shared `RecoveryManager`. A graceful `beeroll record` stop already remuxes in
 /// `finalize`, so this only fires for recordings interrupted before that (e.g. a killed worker);
 /// without it the exporter fails trying to open a fragment directory as a video. No-op for recordings
 /// that are already progressive.
@@ -1079,7 +1079,7 @@ async fn export_instant_project(
 }
 
 // A missing or unreadable project-config.json exports with the same default
-// the editor and `cap project inspect` fall back to (#4453). A readable one is
+// the editor and `beeroll project inspect` fall back to (#4453). A readable one is
 // passed through exactly as the exporter would load it itself.
 fn export_project_config(project_path: &Path, meta: &RecordingMeta) -> ProjectConfiguration {
     match ProjectConfiguration::load(project_path) {

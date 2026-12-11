@@ -2,6 +2,12 @@
 name = "cap"
 version = "0.6.3"
 edition = "2024"
+autobins = false
+
+# BeeRoll: the command members and Claude type is `beeroll`.
+[[bin]]
+name = "beeroll"
+path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4.5.23", features = ["derive"] }

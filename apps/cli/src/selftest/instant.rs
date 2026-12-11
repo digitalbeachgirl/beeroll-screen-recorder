@@ -3,7 +3,7 @@
 //! Instant recordings mux display and system audio into a single
 //! `content/output.mp4` through a different encoder/muxer path than studio
 //! recordings, so a machine can pass the studio leg and still ship broken
-//! instant links. This mirrors what `cap record --mode instant` does (see
+//! instant links. This mirrors what `beeroll record --mode instant` does (see
 //! `record.rs`): the same builder defaults, the same finalize, the same meta
 //! write, so the leg exercises the shipped path rather than a private one.
 

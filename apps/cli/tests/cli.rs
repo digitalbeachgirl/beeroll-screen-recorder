@@ -15,7 +15,7 @@ use std::{
 use serde_json::Value;
 
 fn cap() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_cap"))
+    Command::new(env!("CARGO_BIN_EXE_beeroll"))
 }
 
 fn run(args: &[&str]) -> Output {

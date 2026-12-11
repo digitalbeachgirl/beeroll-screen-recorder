@@ -41,6 +41,7 @@ use record::RecordStart;
 use serde::Serialize;
 use tracing_subscriber::{filter::LevelFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
+const LOCAL_ONLY: &str = "BeeRoll works only on your computer. There is no account, upload or sharing link.";
 const TOKIO_WORKER_THREAD_STACK_SIZE: usize = 16 * 1024 * 1024;
 static JSON_WRITTEN: AtomicBool = AtomicBool::new(false);
 const ANSI_RESET: &str = "\x1b[0m";
@@ -107,57 +108,48 @@ const WELCOME_LINES: &[&[(&str, &str)]] = &[
     &[],
     &[(
         ANSI_BOLD,
-        "  Record, edit, and share screen recordings from the command line.",
+        "  BeeRoll Screen Recorder: record and export on this computer.",
     )],
     &[],
-    &[(ANSI_BLUE, "  cap record start --screen <id> --detach")],
+    &[(ANSI_BLUE, "  beeroll record start --screen <id> --detach")],
     &[(
         ANSI_MUTED,
-        "  cap targets     cap doctor     cap guide --json     cap --help",
+        "  beeroll targets     beeroll doctor     beeroll guide --json     beeroll --help",
     )],
 ];
 
-/// Long-form help epilogue. Agents read `cap --help` before doing anything, so the conventions they
+/// Long-form help epilogue. Agents read `beeroll --help` before doing anything, so the conventions they
 /// need to drive the CLI correctly (JSON on stdout, env vars, the canonical workflow) live here.
 const AGENT_HELP: &str = "\
 OUTPUT
   Pass --json (global) for machine-readable JSON on stdout; stderr stays human-readable.
   stdout is the authoritative result. On failure the process exits non-zero and, in --json
-  mode, prints a final object/event containing an \"error\" field. Account and developer
-  commands add \"code\", \"message\", and when known \"hint\" and \"requestId\". Streaming
-  commands (record, export) emit newline-delimited JSON (NDJSON) events. Run `cap guide --json`
+  mode, prints a final object/event containing an \"error\" field. Failed commands
+  add \"code\", \"message\", and when known \"hint\" and \"requestId\". Streaming
+  commands (record, export) emit newline-delimited JSON (NDJSON) events. Run `beeroll guide --json`
   for the full machine-readable capability + schema manifest.
 
-AUTH
-  `cap upload` authenticates automatically by reusing the login Cap Desktop already stored — no
-  key to copy when you are signed in there. Check with `cap auth status --json`. For headless/CI,
-  create a CLI API key in the Cap dashboard under Settings -> Account and set it as CAP_API_KEY.
-
-ENVIRONMENT
-  CAP_API_KEY         Overrides auth (CLI API key from the Cap dashboard, Settings -> Account);
-                      optional when signed into Cap Desktop.
-  CAP_SERVER_URL      Cap server base URL; defaults to Cap Desktop's server, else https://cap.so.
-  CAP_NO_MODIFY_PATH  Set to skip editing shell profiles during `cap desktop install-cli`.
-  CAP_DESKTOP_FORCE_INSTALL
-                      Force the web installer scripts to replace Cap Desktop before linking the CLI.
+LOCAL ONLY
+  BeeRoll works only on your computer. There is no account, no upload and no sharing link.
+  Recordings are found in BeeRoll's own folder: `beeroll recordings list --json`.
 
 TYPICAL AGENT WORKFLOW
-  cap doctor --json                          # verify permissions & capture readiness
-  cap targets --json                         # discover screens/windows/cameras/mics
-  cap record start --screen <id> --json --detach  # start in background -> {recordingId, pid, path}
-  cap record stop --id <recordingId> --json  # finalize the .cap recording
-  cap project validate <path.cap> --json     # confirm the recording is complete
-  cap export <path.cap> --output out.mp4 --json
-  cap upload out.mp4 --json                   # get a shareable link (needs CAP_API_KEY)";
+  beeroll doctor --json                          # verify permissions & capture readiness
+  beeroll targets --json                         # discover screens/windows/cameras/mics
+  beeroll record start --screen <id> --json --detach  # start in background -> {recordingId, pid, path}
+  beeroll record stop --id <recordingId> --json  # finalize the .cap recording
+  beeroll project validate <path.cap> --json     # confirm the recording is complete
+  beeroll export <path.cap> --output out.mp4 --json
+";
 
 #[derive(Parser)]
 #[command(
-    name = "cap",
+    name = "beeroll",
     version,
-    about = "Cap screen recording from the command line",
-    long_about = "Cap screen recording from the command line.\n\nDesigned to be driven by automation and AI agents: add --json to any command for \
+    about = "BeeRoll Screen Recorder from the command line",
+    long_about = "BeeRoll Screen Recorder from the command line. Everything stays on this computer.\n\nDesigned to be driven by automation and AI agents: add --json to any command for \
 machine-readable output. See the sections below for the JSON convention, environment variables, and \
-the canonical record -> export -> upload workflow.",
+the canonical record -> export workflow.",
     after_help = AGENT_HELP,
     after_long_help = AGENT_HELP
 )]
@@ -208,30 +200,43 @@ enum Commands {
     Recordings(RecordingsArgs),
     /// Upload a recording or video file to your personal Cap library and get a shareable link.
     /// To upload to a Cap Infra developer app, use `cap developers videos upload`
+    #[command(hide = true)]
     Upload(upload::UploadArgs),
     /// Update Cap Desktop and the bundled CLI
+    #[command(hide = true)]
     Update(FormatArgs),
     /// Show how `cap upload` will authenticate (env key or Cap Desktop login)
+    #[command(hide = true)]
     Auth(AuthArgs),
     /// Read and manage Caps in your personal library
+    #[command(hide = true)]
     Caps(caps::CapsArgs),
     /// Read or update the authenticated Cap account
+    #[command(hide = true)]
     Account(account::AccountArgs),
     /// Inspect Cap organizations, members, billing, and storage connections
+    #[command(hide = true)]
     Organizations(organizations::OrganizationsArgs),
     /// Manage folders, spaces, and space membership
+    #[command(hide = true)]
     Library(library::LibraryArgs),
     /// Read and manage account notifications
+    #[command(hide = true)]
     Notifications(notifications::NotificationsArgs),
     /// Read organization, space, or Cap analytics
+    #[command(hide = true)]
     Analytics(analytics::AnalyticsArgs),
     /// Manage Cap Infra developer apps: videos, transcripts, domains, keys, usage and credits
+    #[command(hide = true)]
     Developers(developers::DevelopersArgs),
     /// Inspect or wait for asynchronous Cap operations
+    #[command(hide = true)]
     Jobs(jobs::JobsArgs),
     /// Run Cap's local Model Context Protocol server
+    #[command(hide = true)]
     Mcp(mcp::McpArgs),
     /// Install Cap integrations for one explicitly selected agent
+    #[command(hide = true)]
     Agents(agents::AgentsArgs),
     /// List available capture targets and devices
     Targets(TargetsArgs),
@@ -242,6 +247,7 @@ enum Commands {
     /// Print CLI version and execution context
     Version(FormatArgs),
     /// Inspect or manage the desktop-installed `cap` shim
+    #[command(hide = true)]
     Desktop(DesktopArgs),
     /// Print the machine-readable capability & JSON-schema manifest for agents
     Guide(FormatArgs),
@@ -284,7 +290,7 @@ struct RecordArgs {
 enum RecordCommands {
     /// Start a recording (use --detach to run in the background and stop later)
     Start(RecordStart),
-    /// Stop a detached recording started with `cap record start --detach`
+    /// Stop a detached recording started with `beeroll record start --detach`
     Stop(record::RecordStopArgs),
     /// List active and recent detached recording sessions
     Status(FormatArgs),
@@ -496,7 +502,7 @@ fn main() {
         // which a bare `cap_` prefix excludes — keep those alongside the `cap_*` library crates.
         (|v| {
             let target = v.target();
-            target == "cap" || target.starts_with("cap::") || target.starts_with("cap_")
+            target == "beeroll" || target.starts_with("beeroll::") || target.starts_with("cap_")
         }) as fn(&tracing::Metadata) -> bool,
     ));
 
@@ -667,6 +673,8 @@ async fn run(cli: Cli) -> Result<(), CliFailure> {
     };
 
     let result: Result<(), String> = match command {
+        // BeeRoll: no Cap account, so the online commands stop here.
+        Commands::Upload(_) | Commands::Update(_) | Commands::Auth(_) | Commands::Caps(_) | Commands::Account(_) | Commands::Organizations(_) | Commands::Library(_) | Commands::Notifications(_) | Commands::Analytics(_) | Commands::Developers(_) | Commands::Jobs(_) | Commands::Mcp(_) | Commands::Agents(_) | Commands::Desktop(_) => Err(LOCAL_ONLY.to_string()),
         Commands::Export(e) => e.run(json).await,
         Commands::ExportPreview(e) => e.run().await,
         Commands::Selftest(args) => args.run(json).await,
@@ -699,36 +707,12 @@ async fn run(cli: Cli) -> Result<(), CliFailure> {
         },
         Commands::Screenshot(s) => s.run(json).await,
         Commands::Recordings(args) => args.run(json),
-        Commands::Upload(args) => args.run(json).await,
-        Commands::Update(args) => {
-            let format = resolve_format(json, args.format);
-            finish_json(format, update::run(format))
-        }
-        Commands::Auth(args) => match args.command {
-            AuthCommands::Status(args) => {
-                let format = resolve_format(json, args.format);
-                finish_json(format, credentials::status(format).await)
-            }
-            AuthCommands::Login(args) => args.run(json).await,
-            AuthCommands::Logout(args) => args.run(json).await,
-        },
-        Commands::Caps(args) => args.run(json).await,
-        Commands::Account(args) => return Ok(args.run(json).await?),
-        Commands::Organizations(args) => return Ok(args.run(json).await?),
-        Commands::Library(args) => return Ok(args.run(json).await?),
-        Commands::Notifications(args) => return Ok(args.run(json).await?),
-        Commands::Analytics(args) => return Ok(args.run(json).await?),
-        Commands::Developers(args) => args.run(json).await,
-        Commands::Jobs(args) => return Ok(args.run(json).await?),
-        Commands::Mcp(args) => args.run().await,
-        Commands::Agents(args) => args.run(json),
         Commands::Targets(args) => args.run(json),
         Commands::Doctor(args) => doctor::run_doctor(resolve_format(json, args.format)).await,
         Commands::Version(args) => {
             let format = resolve_format(json, args.format);
             finish_json(format, doctor::run_version(format))
         }
-        Commands::Desktop(args) => args.run(json),
         Commands::Guide(args) => {
             let format = resolve_format(json, args.format);
             finish_json(format, guide::run(format))
@@ -750,9 +734,9 @@ async fn run(cli: Cli) -> Result<(), CliFailure> {
 fn print_welcome(json: bool) -> Result<(), String> {
     if json {
         return write_json(&serde_json::json!({
-            "name": "cap",
-            "about": "Cap screen recording from the command line",
-            "commands": ["record", "targets", "doctor", "guide", "upload"],
+            "name": "beeroll",
+            "about": "BeeRoll Screen Recorder from the command line",
+            "commands": ["record", "targets", "recordings", "export", "screenshot", "doctor", "guide"],
         }));
     }
 

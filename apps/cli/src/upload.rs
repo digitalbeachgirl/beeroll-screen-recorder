@@ -200,19 +200,19 @@ impl UploadArgs {
                 return export::export_project_default(input.clone()).await;
             }
             Err(format!(
-                "Project has no exported video at {}; run `cap export {}` first, or pass --export to export it automatically",
+                "Project has no exported video at {}; run `beeroll export {}` first, or pass --export to export it automatically",
                 output.display(),
                 input.display()
             ))
         } else if input.exists() {
             // The video is stored under (and played back from) a canonical `result.mp4` key, so the
             // bytes must actually be MP4. A `.cap` project always resolves to an MP4 output above, but a
-            // directly-passed file could be a gif/mov from `cap export`; reject it rather than store it
+            // directly-passed file could be a gif/mov from `beeroll export`; reject it rather than store it
             // mislabeled.
             if !is_mp4(input) {
                 return Err(format!(
                     "cap upload only supports MP4 files; {} is not an .mp4. \
-                     Export to MP4 first with `cap export <project.cap> --format mp4`.",
+                     Export to MP4 first with `beeroll export <project.cap> --format mp4`.",
                     input.display()
                 ));
             }

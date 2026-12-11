@@ -6,7 +6,7 @@ use std::time::Duration;
 use crate::{OutputFormat, write_json};
 
 /// Version of the machine-readable JSON contracts the CLI emits. Bump on breaking changes so an
-/// agent can detect drift via `cap version`/`cap doctor`.
+/// agent can detect drift via `beeroll version`/`beeroll doctor`.
 pub const SCHEMA_VERSION: u32 = 2;
 
 #[cfg(windows)]
@@ -88,7 +88,7 @@ impl VersionInfo {
 
         Self {
             schema_version: SCHEMA_VERSION,
-            name: env!("CARGO_PKG_NAME"),
+            name: "beeroll",
             version: env!("CARGO_PKG_VERSION"),
             platform: PlatformInfo::current(),
             executable_path: exe.as_deref().map(display_path),
@@ -575,7 +575,7 @@ pub async fn run_doctor(format: OutputFormat) -> Result<(), String> {
         OutputFormat::Json => write_json(&doctor)?,
         OutputFormat::Text => {
             println!(
-                "cap {} ({})",
+                "beeroll {} ({})",
                 doctor.version.version,
                 distribution_label(doctor.version.distribution)
             );

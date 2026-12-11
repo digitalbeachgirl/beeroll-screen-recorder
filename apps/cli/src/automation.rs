@@ -31,7 +31,7 @@ pub fn load_store() -> Option<AutomationsStore> {
     cap_automation::load_store_from_json(&load_desktop_store_value()?)
 }
 
-/// `(total_rules, enabled_rules)` configured in Cap Desktop, for `cap doctor`.
+/// `(total_rules, enabled_rules)` configured in Cap Desktop, for `beeroll doctor`.
 pub fn rule_counts() -> (usize, usize) {
     let store = load_store().unwrap_or_default();
     let enabled = store.rules.iter().filter(|r| r.enabled).count();
@@ -622,7 +622,7 @@ pub async fn run_upload_completed(project_path: &Path, link: &str, id: &str) {
     run_trigger(Trigger::UploadCompleted, ctx).await;
 }
 
-/// `cap automations list` — print the automation rules shared with Cap Desktop.
+/// `beeroll automations list` — print the automation rules shared with Cap Desktop.
 pub fn list(format: crate::OutputFormat) -> Result<(), String> {
     let store = load_store().unwrap_or_default();
 

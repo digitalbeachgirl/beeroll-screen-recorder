@@ -51,10 +51,10 @@ pub struct RecordParams {
     /// Recording mode to use
     #[arg(long, value_enum, default_value_t = RecordMode::Studio)]
     mode: RecordMode,
-    /// Capture from the camera with this device id (see `cap targets cameras`)
+    /// Capture from the camera with this device id (see `beeroll targets cameras`)
     #[arg(long)]
     camera: Option<String>,
-    /// Capture from the microphone with this device name (see `cap targets mics`)
+    /// Capture from the microphone with this device name (see `beeroll targets mics`)
     #[arg(long)]
     mic: Option<String>,
     /// Whether to capture system audio
@@ -420,7 +420,7 @@ impl std::fmt::Display for RecordMode {
 pub struct RecordStart {
     #[command(flatten)]
     params: RecordParams,
-    /// Record in the background and return immediately; stop later with `cap record stop`
+    /// Record in the background and return immediately; stop later with `beeroll record stop`
     #[arg(long)]
     detach: bool,
     /// Output format for status events
@@ -428,8 +428,8 @@ pub struct RecordStart {
     format: OutputFormat,
 }
 
-/// Hidden worker entrypoint. `cap record start --detach` re-execs the binary as
-/// `cap record __session-run` so the recording outlives the parent process.
+/// Hidden worker entrypoint. `beeroll record start --detach` re-execs the binary as
+/// `beeroll record __session-run` so the recording outlives the parent process.
 #[derive(Args)]
 pub struct SessionRunArgs {
     #[command(flatten)]
@@ -440,7 +440,7 @@ pub struct SessionRunArgs {
 
 #[derive(Args)]
 pub struct RecordStopArgs {
-    /// recordingId returned by `cap record start --detach`
+    /// recordingId returned by `beeroll record start --detach`
     #[arg(long)]
     id: Option<String>,
     /// The '.cap' project path of the recording to stop (alternative to --id)
@@ -490,7 +490,7 @@ async fn run_foreground(params: RecordParams, format: OutputFormat) -> Result<()
     if params.duration.is_none() && !interactive {
         return Err(
             "Recording without --duration requires an interactive terminal; pass --duration <seconds>, \
-             or use `cap record start --detach` and stop it later with `cap record stop`"
+             or use `beeroll record start --detach` and stop it later with `beeroll record stop`"
                 .to_string(),
         );
     }
@@ -988,7 +988,7 @@ fn select_active_session(sessions: Vec<Session>) -> Result<Session, String> {
     }
     match active.len() {
         0 => Err(
-            "No active recording sessions. Start one with `cap record start --detach`".to_string(),
+            "No active recording sessions. Start one with `beeroll record start --detach`".to_string(),
         ),
         1 => Ok(active.remove(0)),
         _ => {
@@ -1123,7 +1123,7 @@ impl ActorHandle {
     }
 }
 
-/// How long `cap record` waits for Studio tracks still finishing after the
+/// How long `beeroll record` waits for Studio tracks still finishing after the
 /// stop limit before it exits and leaves the recording to recovery.
 #[cfg(windows)]
 const STUDIO_FINISH_WAIT: Duration = Duration::from_secs(120);
@@ -1173,7 +1173,7 @@ fn still_finishing_message(waited: Duration, path: &str) -> String {
     )
 }
 
-/// Ends the process after `report` once `cap record` has given up waiting
+/// Ends the process after `report` once `beeroll record` has given up waiting
 /// for Studio tracks still finishing. A writer still blocked in the OS keeps
 /// both the runtime and the normal process exit waiting on it, so the process
 /// terminates outright; the files are left in the state crash recovery
@@ -1245,7 +1245,7 @@ async fn start_recording(
                     .collect();
                 format!(
                     "Camera with id '{device_id}' not found. Available device ids: {available:?} \
-                     (see `cap targets cameras`)"
+                     (see `beeroll targets cameras`)"
                 )
             })?;
         let id = camera::DeviceOrModelID::from_info(&info);
@@ -1275,7 +1275,7 @@ async fn start_recording(
             if !available.contains_key(mic_name) {
                 let names: Vec<&str> = available.keys().map(String::as_str).collect();
                 return Err(format!(
-                    "Microphone '{mic_name}' not found. Available: {names:?} (see `cap targets mics`)"
+                    "Microphone '{mic_name}' not found. Available: {names:?} (see `beeroll targets mics`)"
                 ));
             }
         }
@@ -1715,7 +1715,7 @@ fn resolve_target(params: &RecordParams) -> Result<ScreenCaptureTarget, String> 
                     .collect();
                 format!(
                     "Screen with id '{id}' not found. Available screen ids: {available:?} \
-                     (see `cap targets screens`)"
+                     (see `beeroll targets screens`)"
                 )
             }),
         (_, Some(id)) => cap_recording::screen_capture::list_windows()
@@ -1724,11 +1724,11 @@ fn resolve_target(params: &RecordParams) -> Result<ScreenCaptureTarget, String> 
             .map(|(s, _)| ScreenCaptureTarget::Window { id: s.id })
             .ok_or_else(|| {
                 format!(
-                    "Window with id '{id}' not found. Run `cap targets windows` to list window ids"
+                    "Window with id '{id}' not found. Run `beeroll targets windows` to list window ids"
                 )
             }),
         _ => Err(
-            "No target specified; pass --screen <id> or --window <id> (see `cap targets`)"
+            "No target specified; pass --screen <id> or --window <id> (see `beeroll targets`)"
                 .to_string(),
         ),
     }

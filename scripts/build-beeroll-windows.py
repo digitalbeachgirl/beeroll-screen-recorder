@@ -46,6 +46,8 @@ def build():
     env.pop("RUSTUP_TOOLCHAIN", None)
     run(["cargo", "build", "--release", "--locked"], cwd=APP, env=env)
     run(["cargo", "build", "--release", "--locked", "-p", "cap-muxer"], cwd=REPO, env=env)
+    # The `beeroll` command tool. Echo removal (sonora) needs Rust 1.91+, newer than this folder's pin.
+    run(["cargo", "+stable", "build", "--release", "--locked", "-p", "cap"], cwd=REPO, env=env)
     run(["node", REPO / "scripts" / "verify-windows-stack.mjs", APP / "target" / "release" / "cap-gpui.exe"])
 
 
@@ -59,7 +61,7 @@ def rust_libraries():
     """{"name version": (spdx, repository, source folder)} for what Windows builds."""
     env = {key: value for key, value in os.environ.items() if key != "RUSTUP_TOOLCHAIN"}
     found = {}
-    for cwd, extra in ((APP, []), (REPO, ["-p", "cap-muxer"])):
+    for cwd, extra in ((APP, []), (REPO, ["-p", "cap-muxer"]), (REPO, ["-p", "cap"])):
         listing = subprocess.check_output(
             ["cargo", "tree", "--locked", "--offline", "--target", "x86_64-pc-windows-msvc",
              "-e", "normal", "--prefix", "none", "-f", "{p}|{l}|{r}", *extra],
@@ -157,6 +159,7 @@ def payload_files():
     """(file on this computer, path inside the install folder)"""
     yield APP / "target" / "release" / "cap-gpui.exe", f"{NAME}.exe"
     yield TARGET / "release" / "cap-muxer.exe", "cap-muxer.exe"
+    yield TARGET / "release" / "beeroll.exe", "beeroll.exe"
     for folder in ("ffmpeg/bin", "native-deps/dxc", "native-deps/onnxruntime/lib", "native-deps/vcruntime"):
         found = sorted((TARGET / folder).glob("*.dll"))
         assert found, f"no libraries in target/{folder}"

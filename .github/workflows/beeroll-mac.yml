@@ -78,6 +78,9 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist"
           codesign --verify --deep --strict --verbose=2 "$app"
           file "$app/Contents/MacOS/"*
+          # The beeroll command tool must be inside the app and answer.
+          "$app/Contents/MacOS/beeroll" --version
+          "$app/Contents/MacOS/beeroll" upload out.mp4 2>&1 | grep -q "BeeRoll works only on your computer"
           arch="${{ matrix.target }}"; arch="${arch%%-*}"
           mkdir -p out
           cp "$bundle"/dmg/*.dmg "out/BeeRoll-Screen-Recorder-mac-${arch/aarch64/apple-silicon}.dmg"

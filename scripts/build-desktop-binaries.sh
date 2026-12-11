@@ -40,4 +40,4 @@ build_sidecar() {
 }
 
 build_sidecar "cap-muxer" "cap-muxer" "cap-muxer"
-build_sidecar "cap" "cap" "cap-cli" "cap-exporter"
+build_sidecar "cap" "beeroll" "cap-cli" "cap-exporter" "beeroll"

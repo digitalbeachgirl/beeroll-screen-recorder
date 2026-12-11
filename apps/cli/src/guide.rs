@@ -4,7 +4,7 @@ use crate::{OutputFormat, write_json};
 
 const GUIDE_SCHEMA_VERSION: u32 = 3;
 
-/// Machine-readable capability + schema manifest. `cap guide --json` is the single document an agent
+/// Machine-readable capability + schema manifest. `beeroll guide --json` is the single document an agent
 /// can fetch to learn the output convention, env vars, exit codes, and the per-command output shape
 /// without reverse-engineering each command by running it. `schemaVersion` versions this contract.
 #[derive(Serialize)]
@@ -95,7 +95,7 @@ const fn cmd(
 fn build() -> Guide {
     Guide {
         schema_version: GUIDE_SCHEMA_VERSION,
-        binary: env!("CARGO_PKG_NAME"),
+        binary: "beeroll",
         version: env!("CARGO_PKG_VERSION"),
         description: "Cap screen recording, driven from the command line. Add --json to any command \
                       for machine-readable output.",
@@ -177,7 +177,7 @@ fn build() -> Guide {
             CommandDoc {
                 requires_duration: false,
                 notes: Some(
-                    "The `started` then `stopped` sequence applies to the foreground run. With `--detach` the stream emits only `started` (or `error`) and returns immediately with recordingId+pid; the `stopped` event is delivered by `cap record stop`. Low disk space: start is refused (exit 3) at 512 MB free or less; `storage` (status low/ok, availableBytes, recordingBytes, reservedBytes) reports when free space runs low; before saving would no longer fit the recording stops by itself, saves, emits `stopped` with reason `lowStorage`, then `error` with code `lowStorage`, and exits 3. Detached sessions show `storageLow` and `stopReason` in `record status`. When a Studio capture fails part way, the recording recovers what was captured, emits `stopped` with reason `captureFailed`, then `error` with code `captureFailed`, and exits 4.",
+                    "The `started` then `stopped` sequence applies to the foreground run. With `--detach` the stream emits only `started` (or `error`) and returns immediately with recordingId+pid; the `stopped` event is delivered by `beeroll record stop`. Low disk space: start is refused (exit 3) at 512 MB free or less; `storage` (status low/ok, availableBytes, recordingBytes, reservedBytes) reports when free space runs low; before saving would no longer fit the recording stops by itself, saves, emits `stopped` with reason `lowStorage`, then `error` with code `lowStorage`, and exits 3. Detached sessions show `storageLow` and `stopReason` in `record status`. When a Studio capture fails part way, the recording recovers what was captured, emits `stopped` with reason `captureFailed`, then `error` with code `captureFailed`, and exits 4.",
                 ),
                 ..cmd(
                     "record start",
@@ -426,11 +426,11 @@ fn build() -> Guide {
         notes: vec![
             "Wrapper JSON keys are camelCase. Shapes shared with the desktop (RecordingMeta, \
              ProjectConfiguration, export NDJSON) preserve their original field casing.",
-            "`cap completions <shell>` prints a shell completion script.",
+            "`beeroll completions <shell>` prints a shell completion script.",
             "Recording without --duration requires either --detach or an interactive terminal.",
-            "Automations authored in Cap Desktop run automatically after `cap screenshot`, `cap record` \
+            "Automations authored in Cap Desktop run automatically after `beeroll screenshot`, `beeroll record` \
              finishes, and `cap upload`. Clipboard/OCR/notification/editor actions are desktop-only and \
-             are skipped on the CLI. List them with `cap automations list`.",
+             are skipped on the CLI. List them with `beeroll automations list`.",
             "Cap library reads and waits never start transcription, AI generation, or other paid processing.",
             "MCP never accepts passwords, S3 credentials, image files, or newly issued developer credentials. Use confirmed secure CLI commands for those values.",
             "Developer video uploads and transcripts read a local file path and send it straight to Cap storage. Signed upload URLs stay inside the CLI and are never printed or returned by MCP.",
@@ -462,7 +462,7 @@ pub fn run(format: OutputFormat) -> Result<(), String> {
             for command in &guide.commands {
                 println!("  {} — {}", command.command, command.summary);
             }
-            println!("\nRun `cap guide --json` for the full machine-readable manifest.");
+            println!("\nRun `beeroll guide --json` for the full machine-readable manifest.");
             Ok(())
         }
     }

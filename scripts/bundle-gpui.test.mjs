@@ -153,6 +153,7 @@ test("the Windows installer ends idle MCP servers but never a CLI recording", ()
 test("platform resources point at the shared native dependencies", () => {
 	assert.deepEqual(gpuiPlatformConfig("darwin"), {
 		bundle: {
+			externalBin: ["binaries/cap-muxer", "binaries/beeroll"],
 			resources: {
 				"../../target/native-deps/onnxruntime/lib/libonnxruntime.dylib":
 					"onnxruntime/lib/libonnxruntime.dylib",

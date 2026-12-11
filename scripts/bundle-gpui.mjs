@@ -52,6 +52,8 @@ export function gpuiPlatformConfig(platform) {
 	if (platform === "darwin") {
 		return {
 			bundle: {
+				// BeeRoll: ship the `beeroll` command tool beside the app (Contents/MacOS/beeroll).
+				externalBin: ["binaries/cap-muxer", "binaries/beeroll"],
 				resources: {
 					"../../target/native-deps/onnxruntime/lib/libonnxruntime.dylib":
 						"onnxruntime/lib/libonnxruntime.dylib",
