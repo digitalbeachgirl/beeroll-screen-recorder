@@ -4499,6 +4499,12 @@ fn begin_recording_after_preflight(config: StartConfig, cx: &mut App) {
         move |kind| match kind {
             OwnWindow::Camera => camera_hidden,
             OwnWindow::TargetSelect => true,
+            // BeeRoll: the recording bar and teleprompter are ALWAYS kept out of
+            // the picture, whatever the excluded-windows list says. (On Mac the
+            // bar is excluded by window ID at open_controls above, not by sharing
+            // type, so Screen Sharing viewers still see it.)
+            OwnWindow::Controls => !cfg!(target_os = "macos"),
+            OwnWindow::Teleprompter => true,
             kind => protected.contains(&kind),
         },
         cx,

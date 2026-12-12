@@ -1794,7 +1794,7 @@ title = "Let BeeRoll Screen Recorder hear you"
 [permission.onboarding.relaunch]
 body = "macOS turns on screen recording once BeeRoll Screen Recorder restarts. You'll pick up right here."
 button = { text = "Relaunch", context = "Small secondary button beside a hint." }
-hint = "Switched on but still waiting? Restart BeeRoll Screen Recorder to apply it."
+hint = "Switched on but still waiting? In System Settings, select BeeRoll in the list and remove it with minus (-). Add it back with plus (+) from Applications, then click Relaunch."
 keystrokes_body = "macOS turns on keystrokes once BeeRoll Screen Recorder restarts. You'll pick up right here."
 later = "macOS applies it after BeeRoll Screen Recorder restarts. You can do that once you're done here."
 title = "One restart and you're set"
@@ -3339,6 +3339,7 @@ delete_recording = "Delete recording"
 export = "Export"
 open_bundle = "Open recording bundle"
 presets = "Presets"
+saved_note = "Saved to your Library. Export only if you need a file."
 
 [editor.window.image]
 changed = "This image changed while choosing a replacement. Select it and try again."

@@ -4158,7 +4158,8 @@ impl MainWindow {
                 .id(id)
                 .group(id)
                 .tab_index(0)
-                .w(px(46.))
+                // BeeRoll: 40 not 46, so the header buttons keep clear of it.
+                .w(px(40.))
                 .h_full()
                 .flex_shrink_0()
                 .flex()
@@ -4321,7 +4322,10 @@ impl MainWindow {
                         .size(px(size))
                         .text_color(theme.gray_12),
                 )
-                .child(word)
+                // BeeRoll: Guide is icon only (its tooltip names it) so the
+                // header fits 330 px; with its word, Settings slid under the
+                // Windows minimize button and a click minimized the window.
+                .when(id != "guide", |this| this.child(word))
         };
 
         let actions = div()
@@ -4329,7 +4333,7 @@ impl MainWindow {
             .flex_1()
             .items_center()
             .gap(px(4.))
-            .mx(px(8.))
+            .mx(px(if cfg!(target_os = "windows") { 4. } else { 8. }))
             .min_w_0()
             .child(
                 icon_button("help", "icons/circle-help.svg", 14.).on_click(cx.listener(

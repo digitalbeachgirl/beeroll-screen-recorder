@@ -11751,7 +11751,26 @@ impl EditorWindow {
                             })),
                     ),
             )
-            .child(drag_area(div()))
+            // BeeRoll: tells members the recording is already kept (Sara's Mac test 7).
+            // Sits in the empty drag area; clipped, never pushes the buttons.
+            .child(
+                drag_area(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .justify_end()
+                        .px(px(8.))
+                        .min_w_0(),
+                )
+                .child(
+                    div()
+                        .truncate()
+                        .text_size(px(12.))
+                        .text_color(Hsla::from(theme.editor.text_3))
+                        .child(tr::editor::window::header::saved_note()),
+                ),
+            )
             // The right cluster.
             .child(
                 div()

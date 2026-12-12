@@ -935,6 +935,8 @@ pub struct SettingsWindow {
     profile_image: Option<Arc<RenderImage>>,
     keyboard_nav: bool,
     _keyboard_nav: gpui::Subscription,
+    /// BeeRoll: the full About and license text is shown.
+    about_open: bool,
 }
 
 impl SettingsWindow {
@@ -1084,6 +1086,7 @@ impl SettingsWindow {
             profile_image: None,
             keyboard_nav: false,
             _keyboard_nav: keyboard_nav,
+            about_open: false,
         }
     }
 
@@ -2137,7 +2140,7 @@ impl SettingsWindow {
                     }),
             )
             .child(self.render_nav(cx))
-            .child(self.render_about())
+            .child(self.render_about(cx))
     }
 
     fn render_nav(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -2205,8 +2208,11 @@ impl SettingsWindow {
     }
 
     /// Version plus the About / source credit AGPLv3 asks for.
-    fn render_about(&self) -> impl IntoElement {
+    /// BeeRoll: one short line plus an "About and license" link that opens
+    /// the full credit in place (copyright, changed-by, no warranty, source).
+    fn render_about(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = self.theme;
+        let open = self.about_open;
 
         div()
             .flex()
@@ -2221,11 +2227,28 @@ impl SettingsWindow {
             .line_height(px(14.))
             .text_color(theme.settings_muted())
             .child(format!("BeeRoll Screen Recorder v{}", env!("CARGO_PKG_VERSION")))
-            .child("About: based on Cap by Cap Software, Inc. AGPLv3.")
-            .child("Copyright \u{a9} 2023-present Cap Software, Inc.")
-            .child("Changed 2026-12-03 by Amplif-AI Your Business.")
-            .child("Free software, no warranty. License files are in the app folder.")
-            .child("The source code comes with the download as a zip.")
+            .child(
+                div()
+                    .id("about-license")
+                    .tab_index(0)
+                    .role(gpui::Role::Button)
+                    .aria_label("About and license")
+                    .cursor_pointer()
+                    .underline()
+                    .hover(|style| style.text_color(theme.gray_12))
+                    .child(if open { "Hide about and license" } else { "About and license" })
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.about_open = !this.about_open;
+                        cx.notify();
+                    })),
+            )
+            .when(open, |this| {
+                this.child("Based on Cap by Cap Software, Inc. AGPLv3.")
+                    .child("Copyright \u{a9} 2023-present Cap Software, Inc.")
+                    .child("Changed 2026-12-03 by Amplif-AI Your Business.")
+                    .child("Free software, no warranty. License files are in the app folder.")
+                    .child("The source code comes with the download as a zip.")
+            })
     }
 
     fn toggle_sign_in(&mut self, window: &mut Window, cx: &mut Context<Self>) {

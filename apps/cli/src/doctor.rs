@@ -14,7 +14,8 @@ const BINARY_SUFFIX: &str = ".exe";
 #[cfg(not(windows))]
 const BINARY_SUFFIX: &str = "";
 
-const BUNDLED_BINARIES: [&str; 3] = ["cap-cli", "cap-exporter", "cap-muxer"];
+// BeeRoll ships only the `beeroll` tool (cap-muxer is a Mac-only sidecar, so it is not required).
+const BUNDLED_BINARIES: [&str; 1] = ["beeroll"];
 
 #[derive(Serialize, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -425,33 +426,12 @@ async fn screen_capture_kit_check(permissions: &Permissions) -> Check {
 }
 
 fn install_check(install: &Result<cap_cli_install::CliInstallStatus, String>) -> Check {
-    match install {
-        Ok(status) if status.installed && status.on_path => Check {
-            id: CheckId::CliInstall,
-            status: CheckStatus::Ok,
-            message: format!("`cap` is installed at {} and on PATH", status.shim_path),
-        },
-        Ok(status) if status.installed => Check {
-            id: CheckId::CliInstall,
-            status: CheckStatus::Warn,
-            message: format!(
-                "`cap` is installed at {} but its directory is not on PATH. Run: {}",
-                status.shim_path, status.shell_command
-            ),
-        },
-        Ok(status) => Check {
-            id: CheckId::CliInstall,
-            status: CheckStatus::Warn,
-            message: status
-                .conflict
-                .clone()
-                .unwrap_or_else(|| "`cap` shim is not installed".to_string()),
-        },
-        Err(e) => Check {
-            id: CheckId::CliInstall,
-            status: CheckStatus::Unknown,
-            message: format!("Could not determine install status: {e}"),
-        },
+    // BeeRoll has no `cap` shim: this check runs inside the `beeroll` tool, so it passes.
+    let _ = install;
+    Check {
+        id: CheckId::CliInstall,
+        status: CheckStatus::Ok,
+        message: "`beeroll` tool is running".to_string(),
     }
 }
 

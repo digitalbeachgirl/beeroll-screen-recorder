@@ -729,7 +729,9 @@ impl TeleprompterWindow {
                     .child(self.header_button(
                         "tp-record",
                         "icons/circle.svg",
-                        "Start Recording",
+                        // BeeRoll: it brings the main window back; it does
+                        // not start a recording, so the name says that.
+                        "Back to Recorder",
                         true,
                         |_, _, cx| {
                             cx.defer(crate::app_windows::show_main_window);
