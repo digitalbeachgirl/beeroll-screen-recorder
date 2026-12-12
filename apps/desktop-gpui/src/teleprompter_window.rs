@@ -66,9 +66,10 @@ pub const TELEPROMPTER_MATERIAL_RADIUS: f64 = 22.;
 const HEADER_HEIGHT: f32 = 36.;
 const FOOTER_HEIGHT: f32 = 44.;
 
-/// `min="60" max="350" step="5"` on the scroll-speed range.
+/// `min="60" step="5"` on the scroll-speed range. BeeRoll: top raised from 350 to
+/// 500 (Sondra 2026-12-11: her normal speed was the top; room for fast readers).
 const WPM_MIN: f32 = 60.;
-const WPM_MAX: f32 = 350.;
+const WPM_MAX: f32 = 500.;
 const WPM_STEP: f32 = 5.;
 
 /// `min="45" max="100" step="5"` on the opacity range. The floor is the same
@@ -1384,11 +1385,11 @@ mod tests {
     #[test]
     fn ranges_snap_to_their_step() {
         assert_eq!(stepped(0., WPM_MIN, WPM_MAX, WPM_STEP), 60.);
-        assert_eq!(stepped(1., WPM_MIN, WPM_MAX, WPM_STEP), 350.);
-        // 60 + 0.5 * 290 = 205, already on the grid.
-        assert_eq!(stepped(0.5, WPM_MIN, WPM_MAX, WPM_STEP), 205.);
-        // 60 + 0.51 * 290 = 207.9 -> 210.
-        assert_eq!(stepped(0.51, WPM_MIN, WPM_MAX, WPM_STEP), 210.);
+        assert_eq!(stepped(1., WPM_MIN, WPM_MAX, WPM_STEP), 500.);
+        // 60 + 0.5 * 440 = 280, already on the grid.
+        assert_eq!(stepped(0.5, WPM_MIN, WPM_MAX, WPM_STEP), 280.);
+        // 60 + 0.51 * 440 = 284.4 -> 285.
+        assert_eq!(stepped(0.51, WPM_MIN, WPM_MAX, WPM_STEP), 285.);
         assert_eq!(stepped(0., OPACITY_MIN, OPACITY_MAX, OPACITY_STEP), 45.);
         assert_eq!(stepped(1., OPACITY_MIN, OPACITY_MAX, OPACITY_STEP), 100.);
     }
